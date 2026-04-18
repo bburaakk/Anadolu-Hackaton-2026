@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+scikit-learn
+joblib
+python-multipart
+pydantic
+fastapi[all]
+pandas
+catboost

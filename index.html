@@ -1,0 +1,42 @@
+<!doctype html>
+<html class="dark" lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sivas Akıllı Durak - Bilgi Kiosku</title>
+
+    <!-- Tailwind CSS CDN (Hızlı başlangıç için) -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary-blue": "#0A192F",
+                        "secondary-blue": "#112240",
+                        "accent-gold": "#FFB347",
+                        "accent-orange": "#FF8C42",
+                        "brand-orange": "#FF9D42",
+                        "soft-white": "#F8F9FA",
+                        "stop-green": "#4CAF50",
+                        "stop-yellow": "#FFC107",
+                        "stop-red": "#F44336"
+                    },
+                    fontFamily: {
+                        "sans": ["Space Grotesk", "Quicksand", "sans-serif"]
+                    }
+                }
+            }
+        }
+    </script>
+  </head>
+  <body class="h-screen w-screen selection:bg-accent-gold selection:text-primary-blue flex flex-col">
+    <div id="root" class="h-full w-full flex flex-col"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
