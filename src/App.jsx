@@ -81,7 +81,8 @@ function App() {
           || activeLineJSONData.find(row => row.stop_id === sid)
           || activeLineJSONData[0];
 
-      const payload = buildPayload(realDataRow, modelHour, bus.cumulative_delay, idx, currentLineNum);
+      // Parametrelerin sonuna otobüsün trip_id'sini ekliyoruz!
+      const payload = buildPayload(realDataRow, modelHour, bus.cumulative_delay, idx, currentLineNum, bus.trip_id);
 
       // API Çağrısı (Service kullanımı)
       const data = await getPrediction(payload);
@@ -95,7 +96,7 @@ function App() {
         plannedTime: plannedTimeStr,
         estimatedTime: estimatedDate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
         delay: Math.round(data.arrival_delay_min),
-        passengers_waiting: data.estimated_crowd,
+        passengers_waiting: Math.max(0, data.estimated_crowd),
         isPassed: false,
         recommendation: data.arrival_delay_min > 5 ? "High delay!" : "Normal service."
       };

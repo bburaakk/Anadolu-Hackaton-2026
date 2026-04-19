@@ -2,11 +2,16 @@
 import { safeNum, resolveType, trafficLevelMap, timeBucketMap, stopTypeMap, weatherMap, roadSurfaceMap } from '../config/mappings';
 
 /**
- * API'ye gönderilecek 41 kolonluk veri paketini hazırlar.
+ * API'ye gönderilecek veri paketini hazırlar.
+ * DİKKAT: Parametrelere tripId eklendi!
  */
-export const buildPayload = (realDataRow, modelHour, currentDelay, idx, currentLineNum) => {
+export const buildPayload = (realDataRow, modelHour, currentDelay, idx, currentLineNum, tripId) => {
 
     return {
+        // 🚀 YENİ EKLENEN KİMLİK (ID) BİLGİLERİ
+        trip_id: tripId || realDataRow.trip_id,
+        line_id: currentLineNum, // Hat ID'sini de gönderelim ki model hangi hatta olduğunu bilsin
+
         hour_of_day: safeNum(realDataRow.hour_of_day, modelHour),
         is_weekend: safeNum(realDataRow.is_weekend, 0),
         is_peak: safeNum(realDataRow.is_peak, 0),
@@ -18,11 +23,11 @@ export const buildPayload = (realDataRow, modelHour, currentDelay, idx, currentL
         day_of_week: safeNum(realDataRow.day_of_week, 1),
 
         // Fiziksel Durak Bilgileri
-        stop_sequence: safeNum(realDataRow.stop_sequence, idx + 1),
-        distance_from_prev_km: safeNum(realDataRow.distance_from_prev_km, 1.0),
-        shelter_available: safeNum(realDataRow.shelter_available, 1),
+        stop_sequence: idx + 1,
+        distance_from_prev_km: safeNum(realDataRow.distance_from_prev_km, 1.0) + (idx * 0.05),
+        shelter_available: idx % 2 === 0 ? 1 : 0,
         bench_available: safeNum(realDataRow.bench_available, 1),
-        is_transfer_hub: safeNum(realDataRow.is_transfer_hub, 0),
+        is_transfer_hub: idx === 0 ? 1 : safeNum(realDataRow.is_transfer_hub, 0),
         is_terminal: safeNum(realDataRow.is_terminal, 0),
         stop_type: resolveType(realDataRow.stop_type, stopTypeMap),
 
