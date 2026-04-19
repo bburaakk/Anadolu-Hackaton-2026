@@ -1,23 +1,14 @@
 import { useState, useEffect } from 'react';
 import './App.css';
-
-// 1. Bileşenler (Components)
 import Header from './components/Header';
 import LineSelector from './components/LineSelector';
 import MapView from './components/MapView';
 import StopInfoCard from './components/StopInfoCard';
-
-// 2. Konfigürasyon ve Sabitler (Config)
 import { STOPS, LINES } from './config/constants';
-
-// 3. Servisler ve Yardımcılar (Services & Utils)
 import { getPrediction } from './services/apiService';
 import { buildPayload } from './utils/payloadBuilder';
-
-// 4. Özel Kancalar (Hooks)
 import { useSimulation } from './hooks/useSimulation';
 
-// 5. Veriler (JSON Data)
 import line1Data from './data/line_1.json';
 import line2Data from './data/line_2.json';
 import line3Data from './data/line_3.json';
@@ -26,6 +17,19 @@ import line5Data from './data/line_5.json';
 
 const lineDataMap = { 1: line1Data, 2: line2Data, 3: line3Data, 4: line4Data, 5: line5Data };
 
+/**
+ * App Component
+ * * This is the root component of the "Sivas Smart Stop" application.
+ * It serves as the central state controller, orchestrating the interaction between
+ * the transit simulation, the machine learning prediction service, and the UI components.
+ * * Key Responsibilities:
+ * 1. State Management: Tracks selected lines, stops, and AI prediction results.
+ * 2. Prediction Lifecycle: Triggers API calls to the FastAPI backend whenever
+ * the simulation progresses or a line changes.
+ * 3. Data Integration: Combines static configuration, historical JSON data,
+ * and real-time ML results to provide a comprehensive transit overview.
+ * * @returns {JSX.Element} The rendered application dashboard.
+ */
 function App() {
   const [selectedLineId, setSelectedLineId] = useState(1);
   const [selectedStopId, setSelectedStopId] = useState('m_u_1');
@@ -33,10 +37,8 @@ function App() {
   const [predictionsMap, setPredictionsMap] = useState({});
   const [isLoading, setIsLoading] = useState(false);
 
-  // Simülasyon motorunu kancadan (hook) çağırıyoruz
   const { simTime, activeBuses, setExternalPredictions } = useSimulation(selectedLineId);
 
-  // Tahmin haritası değiştikçe hook içindeki referansı güncelle
   useEffect(() => {
     setExternalPredictions(predictionsMap);
   }, [predictionsMap]);
@@ -45,7 +47,7 @@ function App() {
     setSelectedLineId(lineId);
     const l = LINES.find(line => line.id === lineId);
     if (l) setSelectedStopId(l.stops[0]);
-    setPredictionsMap({}); // Yeni hatta geçerken eski verileri temizle
+    setPredictionsMap({});
   };
 
   const fetchPredictions = async () => {
@@ -76,15 +78,12 @@ function App() {
         return;
       }
 
-      // Veri hazırlama (Utils kullanımı)
       const realDataRow = activeLineJSONData.find(row => row.stop_id === sid && row.hour_of_day === modelHour)
           || activeLineJSONData.find(row => row.stop_id === sid)
           || activeLineJSONData[0];
 
-      // Parametrelerin sonuna otobüsün trip_id'sini ekliyoruz!
       const payload = buildPayload(realDataRow, modelHour, bus.cumulative_delay, idx, currentLineNum, bus.trip_id);
 
-      // API Çağrısı (Service kullanımı)
       const data = await getPrediction(payload);
 
       const [ph, pm] = plannedTimeStr.split(':');
@@ -107,7 +106,6 @@ function App() {
     setIsLoading(false);
   };
 
-  // Otobüs her durak değiştirdiğinde veya hat değiştiğinde tahminleri yenile
   useEffect(() => {
     if (activeBuses.length > 0) fetchPredictions();
   }, [selectedLineId, activeBuses.map(b => b.current_stop_index).join(',')]);

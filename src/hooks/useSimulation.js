@@ -1,18 +1,27 @@
-// src/hooks/useSimulation.js
 import { useState, useEffect, useRef } from 'react';
 import { INITIAL_SIM_TIME, LINES } from '../config/constants';
 
+/**
+ * useSimulation Hook
+ * * This custom hook manages the core temporal logic of the transit simulation.
+ * It initializes the simulation clock, generates virtual bus trips based on
+ * defined transit lines, and handles the periodic update of bus positions.
+ * * It integrates external AI delay predictions to adjust the "actual" arrival
+ * times of buses at each stop, ensuring the simulation reflects predicted
+ * traffic and environmental impacts.
+ * * @param {number|string} selectedLineId - The ID of the currently active transit line.
+ * @returns {Object} An object containing the current simulation time (simTime),
+ * the list of active buses (activeBuses), and a setter for AI predictions (setExternalPredictions).
+ */
 export const useSimulation = (selectedLineId) => {
     const [simTime, setSimTime] = useState(new Date(INITIAL_SIM_TIME));
     const [activeBuses, setActiveBuses] = useState([]);
     const predictionsMapRef = useRef({});
 
-    // Tahminleri dışarıdan güncelleyebilmek için ref'i güncel tutan bir fonksiyon
     const setExternalPredictions = (newMap) => {
         predictionsMapRef.current = newMap;
     };
 
-    // Hat değiştiğinde her şeyi sıfırla
     useEffect(() => {
         setSimTime(new Date(INITIAL_SIM_TIME));
 
@@ -42,7 +51,6 @@ export const useSimulation = (selectedLineId) => {
         setActiveBuses(buses);
     }, [selectedLineId]);
 
-    // Zamanlayıcı (Timer)
     useEffect(() => {
         if (activeBuses.length === 0) return;
 

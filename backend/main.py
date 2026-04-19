@@ -1,17 +1,3 @@
-"""
-API Summary:
-This is the "Besteam Predictive Transit API" built with FastAPI.
-Its primary function is to predict public transit conditions based on various real-time and historical data points.
-
-Key Features:
-1. Model Loading: On startup, it automatically loads two pre-trained machine learning models (Pipeline/joblib files):
-   - Delay Model: Predicts the expected arrival delay in minutes.
-   - Crowd Model: Estimates the number of passengers (crowd level).
-2. Data Input: It accepts a comprehensive set of transit data via a POST request to the "/predict" endpoint. This data includes time, weather, traffic conditions, and stop details.
-3. Data Preparation: The API automatically formats the incoming JSON data into a Pandas DataFrame, ensuring columns match the exact order and data types expected by the machine learning models.
-4. Prediction Output: It processes the data through both models and returns a JSON response containing the "arrival_delay_min" and "estimated_crowd".
-"""
-
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
@@ -36,6 +22,12 @@ models = {}
 
 @app.on_event("startup")
 def load_models():
+    """
+    Loads the machine learning models into memory during the application startup phase.
+
+    It checks if the model files exist at the specified paths and loads them
+    into the global 'models' dictionary for quick access during API requests.
+    """
     if os.path.exists(DELAY_MODEL_PATH):
         models["delay"] = joblib.load(DELAY_MODEL_PATH)
         print("Delay model (Pipeline) loaded successfully.")
@@ -88,6 +80,22 @@ class TransitData(BaseModel):
     speed_x_cum_delay: float = 0.0
 
 def prepare_dataframe(model, df_raw):
+    """
+    Formats the raw input DataFrame to perfectly match the expected structure of the machine learning model.
+
+    This function performs two main tasks:
+    1. Alignment: Reorders the columns of the input DataFrame to the exact sequence the model expects,
+       filling any missing features with 0.0.
+    2. Type Correction: Identifies features designated as categorical by the model and safely converts
+       their data types to string format to prevent mismatch errors during prediction.
+
+    Args:
+        model: The machine learning model (or pipeline) that will evaluate the data.
+        df_raw (pd.DataFrame): The raw input data converted into a Pandas DataFrame.
+
+    Returns:
+        tuple: A tuple containing the prepared DataFrame and the specific categorical estimator.
+    """
     if hasattr(model, "steps"):
         cat_estimator = model.steps[-1][1]
         if hasattr(model, "feature_names_in_"):
@@ -110,6 +118,22 @@ def prepare_dataframe(model, df_raw):
 
 @app.post("/predict")
 def predict_transit(data: TransitData):
+    """
+    Handles incoming POST requests to predict transit delays and crowd levels.
+
+    This endpoint takes the validated JSON payload, converts it into a DataFrame, and
+    sequentially evaluates it using the loaded delay and crowd models. It utilizes the
+    'prepare_dataframe' function to ensure the data is strictly formatted for each model.
+
+    Args:
+        data (TransitData): The validated input payload containing all required transit variables.
+
+    Returns:
+        dict: A JSON response containing 'arrival_delay_min' and 'estimated_crowd'.
+
+    Raises:
+        HTTPException: If models are not loaded (500) or if an error occurs during prediction (400).
+    """
     if not models:
         raise HTTPException(status_code=500, detail="Models could not be loaded.")
 

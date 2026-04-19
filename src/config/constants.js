@@ -1,9 +1,17 @@
-// Harita Boyutları
+/**
+ * Transit Simulation Constants and Mapping Data
+ * * This file serves as the central configuration and data store for the map visualization.
+ * It defines the overall canvas dimensions, the initial simulation start time, and
+ * the static geographic data (latitude/longitude) for all transit stops.
+ * * Furthermore, it contains the logic to dynamically convert real-world GPS coordinates
+ * (lat/lng) into 2D pixel coordinates (cx, cy) scaled to the SVG canvas dimensions.
+ * Finally, it maps out the transit lines and pre-computes the SVG paths connecting the stops.
+ */
+
 export const MAP_WIDTH = 12800;
 export const MAP_HEIGHT = 4500;
 export const INITIAL_SIM_TIME = "2024-01-01T14:00:00";
 
-// Ham Durak Verileri
 export const RAW_STOPS = {
     m_u_1: { id: 'm_u_1', name: 'Merkez', lat: 39.749, lng: 37.014, color: '#4CAF50' },
     m_u_2: { id: 'm_u_2', name: 'Stop 2', lat: 39.748, lng: 37.018, color: '#FFC107' },
@@ -19,6 +27,7 @@ export const RAW_STOPS = {
     m_u_12: { id: 'm_u_12', name: 'Stop 12', lat: 39.738, lng: 37.058, color: '#FFC107' },
     m_u_13: { id: 'm_u_13', name: 'Stop 13', lat: 39.737, lng: 37.062, color: '#4CAF50' },
     m_u_14: { id: 'm_u_14', name: 'Universitesi', lat: 39.736, lng: 37.066, color: '#FFC107' },
+
     s_h_1: { id: 's_h_1', name: 'Sanayi', lat: 39.775888, lng: 37.074416, color: '#4CAF50' },
     s_h_2: { id: 's_h_2', name: 'Stop 2', lat: 39.777257, lng: 37.076210, color: '#FFC107' },
     s_h_3: { id: 's_h_3', name: 'Stop 3', lat: 39.783207, lng: 37.085357, color: '#F44336' },
@@ -30,6 +39,7 @@ export const RAW_STOPS = {
     s_h_9: { id: 's_h_9', name: 'Stop 9', lat: 39.799374, lng: 37.051127, color: '#F44336' },
     s_h_10: { id: 's_h_10', name: 'Stop 10', lat: 39.790212, lng: 37.061826, color: '#4CAF50' },
     s_h_11: { id: 's_h_11', name: 'Hastane', lat: 39.775218, lng: 37.064245, color: '#FFC107' },
+
     b_c_1: { id: 'b_c_1', name: 'Baglar', lat: 39.762386, lng: 37.007124, color: '#4CAF50' },
     b_c_2: { id: 'b_c_2', name: 'Stop 2', lat: 39.766448, lng: 36.996767, color: '#FFC107' },
     b_c_3: { id: 'b_c_3', name: 'Stop 3', lat: 39.779234, lng: 37.007588, color: '#F44336' },
@@ -39,6 +49,7 @@ export const RAW_STOPS = {
     b_c_7: { id: 'b_c_7', name: 'Stop 7', lat: 39.763894, lng: 36.987396, color: '#4CAF50' },
     b_c_8: { id: 'b_c_8', name: 'Stop 8', lat: 39.777246, lng: 36.973163, color: '#FFC107' },
     b_c_9: { id: 'b_c_9', name: 'Carsi', lat: 39.772027, lng: 36.961804, color: '#F44336' },
+
     e_m_1: { id: 'e_m_1', name: 'Esentepe', lat: 39.761576, lng: 36.978786, color: '#4CAF50' },
     e_m_2: { id: 'e_m_2', name: 'Stop 2', lat: 39.766931, lng: 36.965871, color: '#FFC107' },
     e_m_3: { id: 'e_m_3', name: 'Stop 3', lat: 39.757132, lng: 36.970318, color: '#F44336' },
@@ -51,6 +62,7 @@ export const RAW_STOPS = {
     e_m_10: { id: 'e_m_10', name: 'Stop 10', lat: 39.733895, lng: 36.978536, color: '#4CAF50' },
     e_m_11: { id: 'e_m_11', name: 'Stop 11', lat: 39.742394, lng: 36.989021, color: '#FFC107' },
     e_m_12: { id: 'e_m_12', name: 'Meydan', lat: 39.732097, lng: 36.990881, color: '#F44336' },
+
     t_k_1: { id: 't_k_1', name: 'Terminal', lat: 39.623613, lng: 37.095244, color: '#4CAF50' },
     t_k_2: { id: 't_k_2', name: 'Stop 2', lat: 39.616656, lng: 37.096916, color: '#FFC107' },
     t_k_3: { id: 't_k_3', name: 'Stop 3', lat: 39.614738, lng: 37.085097, color: '#F44336' },
@@ -69,7 +81,6 @@ export const RAW_STOPS = {
     t_k_16: { id: 't_k_16', name: 'Kampus', lat: 39.630252, lng: 37.129909, color: '#4CAF50' }
 };
 
-// Durak koordinatlarını harita ölçeğine çeviren fonksiyon ve nesne
 export const STOPS = {};
 Object.values(RAW_STOPS).forEach(stop => {
     STOPS[stop.id] = {
@@ -79,7 +90,6 @@ Object.values(RAW_STOPS).forEach(stop => {
     };
 });
 
-// Ham Hat Tanımları
 export const RAW_LINES = [
     { id: 1, name: "Merkez - Universitesi", stops: ['m_u_1', 'm_u_2', 'm_u_3', 'm_u_4', 'm_u_5', 'm_u_6', 'm_u_7', 'm_u_8', 'm_u_9', 'm_u_10', 'm_u_11', 'm_u_12', 'm_u_13', 'm_u_14'] },
     { id: 2, name: "Sanayi - Hastane", stops: ['s_h_1', 's_h_2', 's_h_3', 's_h_4', 's_h_5', 's_h_6', 's_h_7', 's_h_8', 's_h_9', 's_h_10', 's_h_11'] },
@@ -88,7 +98,6 @@ export const RAW_LINES = [
     { id: 5, name: "Terminal - Kampus", stops: ['t_k_1', 't_k_2', 't_k_3', 't_k_4', 't_k_5', 't_k_6', 't_k_7', 't_k_8', 't_k_9', 't_k_10', 't_k_11', 't_k_12', 't_k_13', 't_k_14', 't_k_15', 't_k_16'] }
 ];
 
-// SVG yollarını içeren nihai LINES dizisi
 export const LINES = RAW_LINES.map(line => ({
     ...line,
     paths: ["M " + line.stops.map(s => `${STOPS[s].cx} ${STOPS[s].cy}`).join(" L ")]

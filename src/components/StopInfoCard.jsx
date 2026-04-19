@@ -1,3 +1,5 @@
+import React from 'react';
+
 const SkeletonLoader = () => (
     <div className="animate-pulse">
         <div className="h-10 bg-white/10 rounded-full w-3/4 mb-6"></div>
@@ -18,10 +20,23 @@ const SkeletonLoader = () => (
     </div>
 );
 
+/**
+ * StopInfoCard Component
+ * * This component renders an overlay card containing detailed, real-time information
+ * about a specific public transit stop. It displays scheduled versus estimated arrival times,
+ * passenger density (with visual indicators), delay reasons, and a raw data debug view.
+ * It also handles its own loading state using a skeleton loader.
+ * * @param {Object} props - The component props.
+ * @param {boolean} props.isVisible - Determines whether the card is currently rendered on screen.
+ * @param {Function} props.onClose - Callback function triggered when the close button is clicked.
+ * @param {Object} props.stop - The data object containing all metrics for the selected stop (delay, passengers, times).
+ * @param {string} props.lineName - The name or identifier of the transit line the stop belongs to.
+ * @param {boolean} props.isLoading - If true, displays the SkeletonLoader instead of the actual data.
+ * @returns {JSX.Element|null} The rendered information card, or null if not visible.
+ */
 export default function StopInfoCard({ isVisible, onClose, stop, lineName, isLoading }) {
     if (!isVisible || !stop) return null;
 
-    // isPassed bayrağını App.jsx'ten alıyoruz
     const isPassed = stop.isPassed;
     const passengerColor = stop.passengers_waiting > 20 ? 'bg-stop-red' : stop.passengers_waiting > 10 ? 'bg-accent-orange' : 'bg-stop-green';
 
@@ -83,20 +98,18 @@ export default function StopInfoCard({ isVisible, onClose, stop, lineName, isLoa
                             </div>
                         )}
 
-
-
                         <div className="mt-8 p-4 bg-black/60 rounded-xl border border-white/20 overflow-x-auto">
                             <div className="flex justify-between items-center mb-2">
-                                <span className="text-xs font-bold text-brand-orange uppercase tracking-wider">🛠️ Geliştirici Röntgeni</span>
+                                <span className="text-xs font-bold text-brand-orange uppercase tracking-wider">🛠️ Developer Debug View</span>
                             </div>
                             <pre className="text-[11px] text-green-400 font-mono leading-relaxed">
 {JSON.stringify({
-    "Gelen_Yolcu_Sayisi": stop.passengers_waiting,
-    "Gelen_Gecikme_Dk": stop.delay,
-    "Planlanan_Saat": stop.plannedTime,
-    "Tahmini_Saat": stop.estimatedTime,
-    "Durum": isPassed ? "Geçildi" : "Bekleniyor",
-    "Orijinal_ID": stop.id
+    "incoming_passenger_count": stop.passengers_waiting,
+    "incoming_delay_min": stop.delay,
+    "scheduled_time": stop.plannedTime,
+    "estimated_time": stop.estimatedTime,
+    "status": isPassed ? "Passed" : "Waiting",
+    "original_id": stop.id
 }, null, 2)}
                             </pre>
                         </div>

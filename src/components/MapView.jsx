@@ -1,5 +1,23 @@
 import { useState, useEffect, useRef } from 'react';
 
+/**
+ * MapView Component
+ * * This component renders an interactive, 2D vector map of the selected transit line.
+ * It provides a canvas that users can pan (drag) and zoom. It visually represents
+ * the route path, transit stops (dimming those that have already been passed),
+ * and actively moving buses. The component includes a custom interpolation engine
+ * to smoothly animate bus movements between stops based on the simulation time and
+ * AI-predicted delays.
+ * * @param {Object} props - The component props.
+ * @param {Object} props.selectedLine - The currently selected transit line object containing route paths and ordered stop IDs.
+ * @param {Object} props.stopsData - A dictionary/map containing static metadata for all stops (coordinates, names, colors).
+ * @param {string|number} props.selectedStopId - The ID of the currently focused stop. The map will auto-center on this stop.
+ * @param {Function} props.onStopSelect - Callback function triggered when a specific stop node is clicked.
+ * @param {Date} props.simTime - The current simulation time, used to calculate bus positions.
+ * @param {Array} props.activeBuses - An array of bus objects currently operating on the route.
+ * @param {Object} props.predictionsMap - A dictionary containing AI predictions (delay, crowd, isPassed status) mapped by stop ID.
+ * @returns {JSX.Element} The rendered interactive map view.
+ */
 export default function MapView({ selectedLine, stopsData, selectedStopId, onStopSelect, simTime, activeBuses, predictionsMap }) {
   const [isDragging, setIsDragging] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
@@ -53,13 +71,11 @@ export default function MapView({ selectedLine, stopsData, selectedStopId, onSto
 
       const simTotalMinutes = simTime.getHours() * 60 + simTime.getMinutes() + (simTime.getSeconds() / 60);
 
-      // MapView.jsx içindeki renderBuses fonksiyonunda:
       const getTargetTime = (stopInfo) => {
         if (!stopInfo.arrival_time) return 0;
         const [h, m] = stopInfo.arrival_time.split(':').map(Number);
         const planned = h * 60 + m;
 
-        // FİZİK MOTORU ARTIK YAPAY ZEKAYI DİNLİYOR
         const modelDelay = predictionsMap && predictionsMap[stopInfo.stop_id] ? predictionsMap[stopInfo.stop_id].delay : bus.cumulative_delay;
         return planned + Math.max(0, modelDelay || 0);
       };
@@ -77,9 +93,7 @@ export default function MapView({ selectedLine, stopsData, selectedStopId, onSto
       const simDelta = simTotalMinutes - state.lastSimMin;
       state.lastSimMin = simTotalMinutes;
 
-      // SADECE İLERİ DOĞRU HAREKET (Monoton Fizik)
       if (simDelta > 0 && state.currentSegmentIndex < bus.stops.length - 1) {
-        // App.jsx'ten gelen kesin konumu referans alarak aşırı sapmaları engelle
         if (state.currentSegmentIndex < bus.current_stop_index) {
           state.currentSegmentIndex = bus.current_stop_index;
           state.segmentProgress = 0;
@@ -101,7 +115,7 @@ export default function MapView({ selectedLine, stopsData, selectedStopId, onSto
           speed = 1.0 / nominalDuration;
         }
 
-        speed = Math.min(speed, 5.0); // Işınlanma hız limiti
+        speed = Math.min(speed, 5.0);
         state.segmentProgress += speed * simDelta;
 
         while (state.segmentProgress >= 1.0 && state.currentSegmentIndex < bus.stops.length - 1) {
@@ -113,7 +127,6 @@ export default function MapView({ selectedLine, stopsData, selectedStopId, onSto
       const prevIndex = state.currentSegmentIndex;
       let nextIndex = prevIndex + 1;
 
-      // Otobüs ikonu için sabit boyutlar: scale'e bölünmez!
       const radius = 20;
       const iconSize = 26;
       const pulseRadius = 35;
@@ -171,7 +184,6 @@ export default function MapView({ selectedLine, stopsData, selectedStopId, onSto
               if (!stop) return null;
               const isSelected = selectedStopId === stop.id;
 
-              // App.jsx'ten gelen isPassed bilgisini kullanarak durağı soluklaştır
               const isPassed = predictionsMap[stopId]?.isPassed;
               const { id, color, cx, cy, name, textYOffset = 50 } = stop;
 
