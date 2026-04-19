@@ -1,0 +1,28 @@
+steps:
+# 1. Aşama: Docker imajını oluştur (Containerize)
+- name: 'gcr.io/cloud-builders/docker'
+  args: ['build', '-t', 'gcr.io/$PROJECT_ID/yandex-frontend', '.']
+
+# 2. Aşama: Docker imajını Google Container Registry'ye (veya Artifact Registry'ye) it (Push)
+- name: 'gcr.io/cloud-builders/docker'
+  args: ['push', 'gcr.io/$PROJECT_ID/yandex-frontend']
+
+# 3. Aşama: Uygulamayı Google Cloud Run'da yayınla (Deploy)
+- name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+  entrypoint: gcloud
+  args:
+    - 'run'
+    - 'deploy'
+    - 'yandex-frontend-service' # Servisinize vereceğiniz isim
+    - '--image'
+    - 'gcr.io/$PROJECT_ID/yandex-frontend'
+    - '--region'
+    - 'europe-west1' # Veya tercih ettiğiniz başka bir bölge (örn: us-central1)
+    - '--platform'
+    - 'managed'
+    - '--allow-unauthenticated' # İnternete açık olması için (public access)
+    - '--port'
+    - '8080' # Cloud Run'ın container içinde dinleyeceği port
+
+images:
+  - 'gcr.io/$PROJECT_ID/yandex-frontend'

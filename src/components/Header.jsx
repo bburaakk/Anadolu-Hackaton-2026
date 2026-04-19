@@ -1,20 +1,7 @@
-import { useState, useEffect } from 'react';
-
-export default function Header({ onTestPanelToggle }) {
-  const [time, setTime] = useState(new Date());
-
-  useEffect(() => {
-    // Saati her saniye güncelliyoruz
-    const timer = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
+export default function Header({ onTestPanelToggle, simTime }) {
   const formatTime = (date) => {
-    return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
-  };
-
-  const formatDate = (date) => {
-    return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    if (!date) return "--:--";
+    return date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
   };
 
   return (
@@ -31,8 +18,8 @@ export default function Header({ onTestPanelToggle }) {
       <div className="flex items-center gap-10">
 
         <div className="text-right">
-          <span className="block text-4xl font-bold text-soft-white">{formatTime(time)}</span>
-          <span className="text-sm font-semibold text-accent-gold/80 uppercase">{formatDate(time)}</span>
+          <span className="block text-4xl font-bold text-soft-white">{formatTime(simTime)}</span>
+          <span className="text-sm font-semibold text-accent-gold/80 uppercase">SIMULATION TIME</span>
         </div>
         <div className="h-12 w-[2px] bg-white/10"></div>
         <div className="flex items-center gap-4">

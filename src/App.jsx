@@ -67,11 +67,11 @@ function App() {
         updates[sid] = {
           id: sid,
           plannedTime: plannedTimeStr,
-          estimatedTime: "Geçti",
+          estimatedTime: "Passed",
           delay: Math.round(bus.cumulative_delay),
           passengers_waiting: 0,
           isPassed: true,
-          recommendation: "Otobüs ayrıldı ✅"
+          recommendation: "Bus Departed ✅"
         };
         return;
       }
@@ -97,7 +97,7 @@ function App() {
         delay: Math.round(data.arrival_delay_min),
         passengers_waiting: data.estimated_crowd,
         isPassed: false,
-        recommendation: data.arrival_delay_min > 5 ? "Gecikme yüksek!" : "Normal seyir."
+        recommendation: data.arrival_delay_min > 5 ? "High delay!" : "Normal service."
       };
     });
 
@@ -117,11 +117,7 @@ function App() {
 
   return (
       <>
-        <Header />
-        <div className="simulation-clock">
-          <div className="label">Simülasyon Saati</div>
-          <div className="time">{simTime.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</div>
-        </div>
+        <Header simTime={simTime} />
 
         <LineSelector lines={LINES} selectedLineId={selectedLineId} onLineSelect={handleLineSelect} />
 

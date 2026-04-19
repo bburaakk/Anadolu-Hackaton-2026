@@ -113,13 +113,18 @@ export default function MapView({ selectedLine, stopsData, selectedStopId, onSto
       const prevIndex = state.currentSegmentIndex;
       let nextIndex = prevIndex + 1;
 
+      // Otobüs ikonu için sabit boyutlar: scale'e bölünmez!
+      const radius = 20;
+      const iconSize = 26;
+      const pulseRadius = 35;
+
       if (prevIndex >= bus.stops.length - 1) {
         const lastStop = stopsData[bus.stops[bus.stops.length - 1].stop_id];
         if (!lastStop) return null;
         return (
-            <g key={bus.trip_id} style={{ transform: `translate(${lastStop.cx}px, ${lastStop.cy}px)`, transition: 'transform 1s linear' }}>
-              <circle className="glow-node" fill="#FF8C42" r={20 / scale}></circle>
-              <text className="material-symbols-outlined pointer-events-none" fill="white" fontSize={`${26 / scale}px`} x={-13 / scale} y={13 / scale}>directions_bus</text>
+            <g key={bus.trip_id} style={{ transform: `translate(${lastStop.cx}px, ${lastStop.cy}px) scale(${1 / scale})`, transition: 'transform 1s linear' }}>
+              <circle className="glow-node" fill="#FF8C42" r={radius}></circle>
+              <text className="material-symbols-outlined pointer-events-none" fill="white" fontSize={`${iconSize}px`} x={-13} y={13}>directions_bus</text>
             </g>
         );
       }
@@ -135,10 +140,10 @@ export default function MapView({ selectedLine, stopsData, selectedStopId, onSto
       const ringColor = currentDelay > 5 ? "#F44336" : (currentDelay > 2 ? "#FFC107" : "#FF8C42");
 
       return (
-          <g key={bus.trip_id} style={{ transform: `translate(${currentX}px, ${currentY}px)`, transition: 'transform 1s linear' }}>
-            <circle className="animate-ping absolute" fill={ringColor} opacity="0.4" r={35 / scale}></circle>
-            <circle className="glow-node shadow-2xl" fill="#FF8C42" stroke="white" strokeWidth={2/scale} r={20 / scale}></circle>
-            <text className="material-symbols-outlined pointer-events-none" fill="white" fontSize={`${26 / scale}px`} x={-13 / scale} y={13 / scale}>directions_bus</text>
+          <g key={bus.trip_id} style={{ transform: `translate(${currentX}px, ${currentY}px) scale(${1 / scale})`, transition: 'transform 1s linear' }}>
+            <circle className="animate-ping absolute" fill={ringColor} opacity="0.4" r={pulseRadius}></circle>
+            <circle className="glow-node shadow-2xl" fill="#FF8C42" stroke="white" strokeWidth="2" r={radius}></circle>
+            <text className="material-symbols-outlined pointer-events-none" fill="white" fontSize={`${iconSize}px`} x={-13} y={13}>directions_bus</text>
           </g>
       );
     });

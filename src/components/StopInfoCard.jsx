@@ -29,7 +29,7 @@ export default function StopInfoCard({ isVisible, onClose, stop, lineName, isLoa
         <div className={`absolute right-12 top-1/2 -translate-y-1/2 w-[520px] max-h-[85vh] overlay-card rounded-[40px] p-8 kiosk-shadow transition-all duration-500 z-20 flex flex-col ${isPassed ? 'opacity-90 grayscale-[20%]' : ''}`}>
             <div className="flex items-center justify-between mb-2 shrink-0">
                 <span className={`font-bold px-6 py-2 rounded-full text-lg uppercase tracking-wider ${isPassed ? 'bg-gray-600 text-gray-200' : 'bg-accent-gold text-primary-blue'}`}>
-                    {lineName} LINE {isPassed && "(GEÇTİ)"}
+                    {lineName} LINE {isPassed && "(PASSED)"}
                 </span>
                 <button onClick={onClose} className="text-white/40 hover:text-white">
                     <span className="material-symbols-outlined text-4xl">close</span>
@@ -41,7 +41,7 @@ export default function StopInfoCard({ isVisible, onClose, stop, lineName, isLoa
                     <>
                         <div>
                             <h2 className="text-5xl font-bold text-soft-white mb-6">
-                                {stop.name} {isPassed && "🏁"}
+                                {stop.name}
                             </h2>
                         </div>
 
