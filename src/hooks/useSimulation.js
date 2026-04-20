@@ -1,20 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
-import { INITIAL_SIM_TIME, LINES } from '../config/constants';
+import { LINES } from '../config/constants';
 
-/**
- * useSimulation Hook
- * * This custom hook manages the core temporal logic of the transit simulation.
- * It initializes the simulation clock, generates virtual bus trips based on
- * defined transit lines, and handles the periodic update of bus positions.
- * * It integrates external AI delay predictions to adjust the "actual" arrival
- * times of buses at each stop, ensuring the simulation reflects predicted
- * traffic and environmental impacts.
- * * @param {number|string} selectedLineId - The ID of the currently active transit line.
- * @returns {Object} An object containing the current simulation time (simTime),
- * the list of active buses (activeBuses), and a setter for AI predictions (setExternalPredictions).
- */
-export const useSimulation = (selectedLineId) => {
-    const [simTime, setSimTime] = useState(new Date(INITIAL_SIM_TIME));
+// 🚀 YENİ PARAMETRELER: startHour, tripId, isPlaying, resetTrigger
+export const useSimulation = (selectedLineId, startHour = 14, tripId = "TRP-00944", isPlaying = true, resetTrigger = 0) => {
+    const [simTime, setSimTime] = useState(new Date(`2024-01-01T14:00:00`));
     const [activeBuses, setActiveBuses] = useState([]);
     const predictionsMapRef = useRef({});
 
@@ -22,25 +11,26 @@ export const useSimulation = (selectedLineId) => {
         predictionsMapRef.current = newMap;
     };
 
+    // 🚀 BAŞA SARMA MANTIĞI: Sadece Hat değiştiğinde veya Panelden START'a basıldığında (resetTrigger) çalışır.
     useEffect(() => {
-        setSimTime(new Date(INITIAL_SIM_TIME));
-
-        const startHour = new Date(INITIAL_SIM_TIME).getHours();
-        const startMin = new Date(INITIAL_SIM_TIME).getMinutes();
+        const startHourNum = Number(startHour);
+        const d = new Date(`2024-01-01T${String(startHourNum).padStart(2, '0')}:00:00`);
+        setSimTime(d);
 
         const buses = LINES.map((line, idx) => {
             const stops = line.stops.map((sid, sidx) => {
-                const totalMin = (startHour * 60) + startMin + (sidx * 3);
-                const d = new Date(INITIAL_SIM_TIME);
-                d.setHours(Math.floor(totalMin/60), totalMin%60, 0);
+                const totalMin = (startHourNum * 60) + (sidx * 3);
+                const stopTime = new Date(`2024-01-01T00:00:00`);
+                stopTime.setHours(Math.floor(totalMin / 60), totalMin % 60, 0);
                 return {
                     stop_id: sid,
-                    time: d,
-                    arrival_time: `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`
+                    time: stopTime,
+                    arrival_time: `${String(stopTime.getHours()).padStart(2, '0')}:${String(stopTime.getMinutes()).padStart(2, '0')}`
                 };
             });
             return {
-                trip_id: `t_${idx}`,
+                // Seçili hattın otobüs ID'sini panelden gelenle değiştir, diğerlerini orijinal bırak
+                trip_id: line.id === selectedLineId ? tripId : `t_${idx}`,
                 line_id: line.id,
                 stops,
                 cumulative_delay: 0,
@@ -49,10 +39,11 @@ export const useSimulation = (selectedLineId) => {
         });
 
         setActiveBuses(buses);
-    }, [selectedLineId]);
+    }, [selectedLineId, resetTrigger]); // 👈 Anahtar nokta: resetTrigger
 
+    // 🚀 SENİN ORİJİNAL ZAMANLAYICIN (Sadece isPlaying kontrolü eklendi)
     useEffect(() => {
-        if (activeBuses.length === 0) return;
+        if (activeBuses.length === 0 || !isPlaying) return; // Şalter kapalıysa zamanı dondur!
 
         const timer = setInterval(() => {
             setSimTime(prev => {
@@ -75,6 +66,7 @@ export const useSimulation = (selectedLineId) => {
                     return {
                         ...bus,
                         current_stop_index: newIdx,
+                        // Senin orijinal Jitter/Rastgelelik mantığın aynen duruyor
                         cumulative_delay: bus.cumulative_delay + (Math.random() < 0.1 ? 1 : 0)
                     };
                 }));
@@ -84,7 +76,7 @@ export const useSimulation = (selectedLineId) => {
         }, 1000);
 
         return () => clearInterval(timer);
-    }, [activeBuses.length]);
+    }, [activeBuses.length, isPlaying]); // isPlaying değiştiğinde timer güncellenir
 
     return { simTime, activeBuses, setExternalPredictions };
 };

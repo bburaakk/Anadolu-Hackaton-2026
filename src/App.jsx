@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react';
 import './App.css';
+
 import Header from './components/Header';
 import LineSelector from './components/LineSelector';
 import MapView from './components/MapView';
 import StopInfoCard from './components/StopInfoCard';
+import SidebarPanel from './components/SidebarPanel';
+
 import { STOPS, LINES } from './config/constants';
 import { getPrediction } from './services/apiService';
 import { buildPayload } from './utils/payloadBuilder';
@@ -17,37 +20,51 @@ import line5Data from './data/line_5.json';
 
 const lineDataMap = { 1: line1Data, 2: line2Data, 3: line3Data, 4: line4Data, 5: line5Data };
 
-/**
- * App Component
- * * This is the root component of the "Sivas Smart Stop" application.
- * It serves as the central state controller, orchestrating the interaction between
- * the transit simulation, the machine learning prediction service, and the UI components.
- * * Key Responsibilities:
- * 1. State Management: Tracks selected lines, stops, and AI prediction results.
- * 2. Prediction Lifecycle: Triggers API calls to the FastAPI backend whenever
- * the simulation progresses or a line changes.
- * 3. Data Integration: Combines static configuration, historical JSON data,
- * and real-time ML results to provide a comprehensive transit overview.
- * * @returns {JSX.Element} The rendered application dashboard.
- */
 function App() {
   const [selectedLineId, setSelectedLineId] = useState(1);
   const [selectedStopId, setSelectedStopId] = useState('m_u_1');
-  const [isCardVisible, setIsCardVisible] = useState(true);
+  const [isCardVisible, setIsCardVisible] = useState(false);
   const [predictionsMap, setPredictionsMap] = useState({});
   const [isLoading, setIsLoading] = useState(false);
 
-  const { simTime, activeBuses, setExternalPredictions } = useSimulation(selectedLineId);
+  // 🚀 PANEL KONTROL STATE'LERİ (Trip çıkartıldı)
+  const [startHour, setStartHour] = useState(14);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [resetTrigger, setResetTrigger] = useState(0);
+
+  // Güncellenmiş kanca çağrısı (Trip ID artık sabit)
+  const { simTime, activeBuses, setExternalPredictions } = useSimulation(
+      selectedLineId,
+      startHour,
+      "TRP-00944", // 👈 Harita takibi için sabit ID gönderiyoruz
+      isPlaying,
+      resetTrigger
+  );
 
   useEffect(() => {
     setExternalPredictions(predictionsMap);
   }, [predictionsMap]);
+
+  const handlePause = () => {
+    setIsPlaying(false);
+  };
+
+  // 🚀 Sadece saat parametresi alıyor
+  const handleSimulationStart = (hour) => {
+    setStartHour(hour);
+    setPredictionsMap({});
+    setResetTrigger(prev => prev + 1);
+    setIsPlaying(true);
+  };
 
   const handleLineSelect = (lineId) => {
     setSelectedLineId(lineId);
     const l = LINES.find(line => line.id === lineId);
     if (l) setSelectedStopId(l.stops[0]);
     setPredictionsMap({});
+    setIsCardVisible(false);
+    setResetTrigger(prev => prev + 1);
+    setIsPlaying(true);
   };
 
   const fetchPredictions = async () => {
@@ -107,40 +124,49 @@ function App() {
   };
 
   useEffect(() => {
-    if (activeBuses.length > 0) fetchPredictions();
-  }, [selectedLineId, activeBuses.map(b => b.current_stop_index).join(',')]);
+    if (activeBuses.length > 0 && isPlaying) fetchPredictions();
+  }, [selectedLineId, activeBuses.map(b => b.current_stop_index).join(','), isPlaying]);
 
   const displayStop = predictionsMap[selectedStopId]
       ? { ...STOPS[selectedStopId], ...predictionsMap[selectedStopId] }
       : STOPS[selectedStopId];
 
   return (
-      <>
-        <Header simTime={simTime} />
+      <div className="h-screen w-screen flex flex-col bg-[#0b1120] overflow-hidden text-white font-sans">
 
-        <LineSelector lines={LINES} selectedLineId={selectedLineId} onLineSelect={handleLineSelect} />
+        <div className="flex flex-col shrink-0">
+          <Header simTime={simTime} />
+          <LineSelector lines={LINES} selectedLineId={selectedLineId} onLineSelect={handleLineSelect} />
+        </div>
 
-        <main className="map-container">
-          <MapView
-              selectedLine={LINES.find(l => l.id === selectedLineId)}
-              stopsData={STOPS}
-              selectedStopId={selectedStopId}
-              onStopSelect={(id) => { setSelectedStopId(id); setIsCardVisible(true); }}
-              simTime={simTime}
-              activeBuses={activeBuses}
-              predictionsMap={predictionsMap}
-          />
-          {displayStop && (
-              <StopInfoCard
-                  isVisible={isCardVisible}
-                  onClose={() => setIsCardVisible(false)}
-                  stop={displayStop}
-                  lineName={LINES.find(l => l.id === selectedLineId)?.name}
-                  isLoading={isLoading && !predictionsMap[selectedStopId]}
-              />
-          )}
-        </main>
-      </>
+        <div className="flex flex-1 w-full overflow-hidden relative mt-2">
+
+          <SidebarPanel onSimulate={handleSimulationStart} onPause={handlePause} />
+
+          <main className="flex-1 relative map-container overflow-hidden">
+            <MapView
+                selectedLine={LINES.find(l => l.id === selectedLineId)}
+                stopsData={STOPS}
+                selectedStopId={selectedStopId}
+                onStopSelect={(id) => { setSelectedStopId(id); setIsCardVisible(true); }}
+                simTime={simTime}
+                activeBuses={activeBuses}
+                predictionsMap={predictionsMap}
+                resetTrigger={resetTrigger}
+            />
+
+            {displayStop && (
+                <StopInfoCard
+                    isVisible={isCardVisible}
+                    onClose={() => setIsCardVisible(false)}
+                    stop={displayStop}
+                    lineName={LINES.find(l => l.id === selectedLineId)?.name}
+                    isLoading={isLoading && !predictionsMap[selectedStopId]}
+                />
+            )}
+          </main>
+        </div>
+      </div>
   );
 }
 

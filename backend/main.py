@@ -118,24 +118,13 @@ def prepare_dataframe(model, df_raw):
 
 @app.post("/predict")
 def predict_transit(data: TransitData):
-    """
-    Handles incoming POST requests to predict transit delays and crowd levels.
-
-    This endpoint takes the validated JSON payload, converts it into a DataFrame, and
-    sequentially evaluates it using the loaded delay and crowd models. It utilizes the
-    'prepare_dataframe' function to ensure the data is strictly formatted for each model.
-
-    Args:
-        data (TransitData): The validated input payload containing all required transit variables.
-
-    Returns:
-        dict: A JSON response containing 'arrival_delay_min' and 'estimated_crowd'.
-
-    Raises:
-        HTTPException: If models are not loaded (500) or if an error occurs during prediction (400).
-    """
     if not models:
         raise HTTPException(status_code=500, detail="Models could not be loaded.")
+
+    # 🚀 DÜZELTME: Sınıfında olmayan trip_id yerine sadece olanları yazdırıyoruz
+    print("\n" + "="*50)
+    print(f"🚀 YENİ İSTEK GELDİ | Hour: {data.hour_of_day} | Stop Seq: {data.stop_sequence}")
+    print("-" * 50)
 
     df_raw = pd.DataFrame([data.model_dump()])
     response = {}
@@ -144,16 +133,28 @@ def predict_transit(data: TransitData):
         if "delay" in models:
             delay_model = models["delay"]
             df_delay, _ = prepare_dataframe(delay_model, df_raw)
+
+            # Loglama
+            print(f"📊 [DELAY INPUT]  -> Traffic: {data.traffic_level} | Weather: {data.weather_condition}")
+
             delay_pred = delay_model.predict(df_delay)[0]
             response["arrival_delay_min"] = max(0.0, round(float(delay_pred), 2))
+            print(f"✅ [DELAY OUTPUT] -> Prediction: {response['arrival_delay_min']} min")
 
         if "crowd" in models:
             crowd_model = models["crowd"]
             df_crowd, _ = prepare_dataframe(crowd_model, df_raw)
+
+            # Loglama
+            print(f"👥 [CROWD INPUT]  -> Multiplier: {data.passenger_demand_multiplier} | Peak: {data.is_peak}")
+
             crowd_pred = crowd_model.predict(df_crowd)[0]
             response["estimated_crowd"] = int(max(0, round(float(crowd_pred), 0)))
+            print(f"✅ [CROWD OUTPUT] -> Prediction: {response['estimated_crowd']} passengers")
 
+        print("="*50 + "\n")
         return response
 
     except Exception as e:
+        print(f"❌ HATA: {str(e)}")
         raise HTTPException(status_code=400, detail=f"Error during prediction: {str(e)}")
