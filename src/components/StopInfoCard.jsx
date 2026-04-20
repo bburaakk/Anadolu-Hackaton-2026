@@ -98,21 +98,7 @@ export default function StopInfoCard({ isVisible, onClose, stop, lineName, isLoa
                             </div>
                         )}
 
-                        <div className="mt-8 p-4 bg-black/60 rounded-xl border border-white/20 overflow-x-auto">
-                            <div className="flex justify-between items-center mb-2">
-                                <span className="text-xs font-bold text-brand-orange uppercase tracking-wider">🛠️ Developer Debug View</span>
-                            </div>
-                            <pre className="text-[11px] text-green-400 font-mono leading-relaxed">
-{JSON.stringify({
-    "incoming_passenger_count": stop.passengers_waiting,
-    "incoming_delay_min": stop.delay,
-    "scheduled_time": stop.plannedTime,
-    "estimated_time": stop.estimatedTime,
-    "status": isPassed ? "Passed" : "Waiting",
-    "original_id": stop.id
-}, null, 2)}
-                            </pre>
-                        </div>
+
                     </>
                 )}
             </div>

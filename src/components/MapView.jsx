@@ -18,12 +18,16 @@ import { useState, useEffect, useRef } from 'react';
  * @param {Object} props.predictionsMap - A dictionary containing AI predictions (delay, crowd, isPassed status) mapped by stop ID.
  * @returns {JSX.Element} The rendered interactive map view.
  */
-export default function MapView({ selectedLine, stopsData, selectedStopId, onStopSelect, simTime, activeBuses, predictionsMap }) {
+export default function MapView({ selectedLine, stopsData, selectedStopId, onStopSelect, simTime, activeBuses, predictionsMap, resetTrigger }) {
   const [isDragging, setIsDragging] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [scale, setScale] = useState(1);
   const busTrackingRef = useRef({});
+
+  useEffect(() => {
+    busTrackingRef.current = {};
+  }, [resetTrigger, selectedLine?.id]);
 
   useEffect(() => {
     let timeoutId;
