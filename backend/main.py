@@ -68,8 +68,6 @@ class TransitData(BaseModel):
     stop_hist_delay_mean: float = 0.0
     stop_hist_delay_std: float = 0.0
     line_hist_delay_mean: float = 0.0
-    
-    # 🚀 EKSİK OLAN FLOW DEĞERLERİ EKLENDİ
     flow_avg_waiting: float = 0.0
     flow_avg_boarding: float = 0.0
     flow_avg_dwell: float = 0.0
@@ -112,10 +110,6 @@ def predict_transit(data: TransitData):
     if not models:
         raise HTTPException(status_code=500, detail="Models could not be loaded.")
 
-    print("\n" + "="*50)
-    print(f"🚀 YENİ İSTEK GELDİ | Hour: {data.hour_of_day} | Stop Seq: {data.stop_sequence}")
-    print("-" * 50)
-
     df_raw = pd.DataFrame([data.model_dump()])
     response = {}
 
@@ -123,26 +117,15 @@ def predict_transit(data: TransitData):
         if "delay" in models:
             delay_model = models["delay"]
             df_delay, _ = prepare_dataframe(delay_model, df_raw)
-
-            # Loglama
-            print(f"📊 [DELAY INPUT]  -> Traffic: {data.traffic_level} | Weather: {data.weather_condition}")
-
             delay_pred = delay_model.predict(df_delay)[0]
             response["arrival_delay_min"] = max(0.0, round(float(delay_pred), 2))
-            print(f"✅ [DELAY OUTPUT] -> Prediction: {response['arrival_delay_min']} min")
 
         if "crowd" in models:
             crowd_model = models["crowd"]
             df_crowd, _ = prepare_dataframe(crowd_model, df_raw)
-
-            # Loglama
-            print(f"👥 [CROWD INPUT]  -> Multiplier: {data.passenger_demand_multiplier} | Peak: {data.is_peak} | Flow Waiting: {data.flow_avg_waiting}")
-
             crowd_pred = crowd_model.predict(df_crowd)[0]
             response["estimated_crowd"] = int(max(0, round(float(crowd_pred), 0)))
-            print(f"✅ [CROWD OUTPUT] -> Prediction: {response['estimated_crowd']} passengers")
 
-        print("="*50 + "\n")
         return response
 
     except Exception as e:

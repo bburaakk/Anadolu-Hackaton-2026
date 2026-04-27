@@ -18,7 +18,7 @@ import { useState, useEffect, useRef } from 'react';
  * @param {Object} props.predictionsMap - A dictionary containing AI predictions (delay, crowd, isPassed status) mapped by stop ID.
  * @returns {JSX.Element} The rendered interactive map view.
  */
-export default function MapView({ selectedLine, stopsData, selectedStopId, onStopSelect, simTime, activeBuses, predictionsMap, resetTrigger }) {
+export default function MapView({ selectedLine, stopsData = {}, selectedStopId, onStopSelect, simTime, activeBuses = [], predictionsMap = {}, resetTrigger }) {
   const [isDragging, setIsDragging] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
@@ -68,21 +68,23 @@ export default function MapView({ selectedLine, stopsData, selectedStopId, onSto
   const zoomOut = () => setScale(s => Math.max(s / 1.5, 0.3));
 
   const renderBuses = () => {
-    if (!activeBuses || activeBuses.length === 0 || !simTime) return null;
+    if (!activeBuses || activeBuses.length === 0 || !simTime || !selectedLine) return null;
 
     return activeBuses.map(bus => {
-      if (selectedLine && bus.line_id !== selectedLine.id) return null;
+      if (bus.line_id !== selectedLine.id) return null;
 
       const simTotalMinutes = simTime.getHours() * 60 + simTime.getMinutes() + (simTime.getSeconds() / 60);
 
       const getTargetTime = (stopInfo) => {
-        if (!stopInfo.arrival_time) return 0;
+        if (!stopInfo || !stopInfo.arrival_time) return 0;
         const [h, m] = stopInfo.arrival_time.split(':').map(Number);
         const planned = h * 60 + m;
 
         const modelDelay = predictionsMap && predictionsMap[stopInfo.stop_id] ? predictionsMap[stopInfo.stop_id].delay : bus.cumulative_delay;
         return planned + Math.max(0, modelDelay || 0);
       };
+
+      if (!bus.stops || bus.stops.length === 0) return null;
 
       const firstStopTarget = getTargetTime(bus.stops[0]);
 
@@ -146,8 +148,8 @@ export default function MapView({ selectedLine, stopsData, selectedStopId, onSto
         );
       }
 
-      const prevStop = stopsData[bus.stops[prevIndex].stop_id];
-      const nextStop = stopsData[bus.stops[nextIndex].stop_id];
+      const prevStop = stopsData[bus.stops[prevIndex]?.stop_id];
+      const nextStop = stopsData[bus.stops[nextIndex]?.stop_id];
       if (!prevStop || !nextStop) return null;
 
       const currentX = prevStop.cx + (nextStop.cx - prevStop.cx) * state.segmentProgress;
@@ -179,11 +181,12 @@ export default function MapView({ selectedLine, stopsData, selectedStopId, onSto
 
         <svg className={`w-full h-full outline-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`} preserveAspectRatio="xMidYMid meet" viewBox="-400 -200 2000 1200" onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp} onWheel={handleWheel}>
           <g transform={`translate(${position.x}, ${position.y}) scale(${scale})`} className={isDragging ? '' : 'transition-transform duration-700 ease-out'}>
-            {selectedLine?.paths.map((path, index) => (
+
+            {selectedLine?.paths?.map((path, index) => (
                 <path key={`line-path-${index}`} d={path} fill="none" stroke="white" strokeOpacity="0.4" strokeWidth={8 / scale} strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none"/>
             ))}
 
-            {selectedLine?.stops.map((stopId, index) => {
+            {selectedLine?.stops?.map((stopId, index) => {
               const stop = stopsData[stopId];
               if (!stop) return null;
               const isSelected = selectedStopId === stop.id;

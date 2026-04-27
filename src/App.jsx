@@ -1,16 +1,12 @@
-import { useState, useEffect, useMemo } from 'react';
-import './App.css';
-
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Header from './components/Header';
-import LineSelector from './components/LineSelector';
 import MapView from './components/MapView';
-import StopInfoCard from './components/StopInfoCard';
+import LineSelector from './components/LineSelector';
 import SidebarPanel from './components/SidebarPanel';
-
-import { STOPS, LINES } from './config/constants';
+import StopInfoCard from './components/StopInfoCard';
+import { LINES, STOPS } from './config/constants';
 import { getPrediction } from './services/apiService';
 import { buildPayload } from './utils/payloadBuilder';
-import { useSimulation } from './hooks/useSimulation';
 
 import line1Data from './data/line_1.json';
 import line2Data from './data/line_2.json';
@@ -18,49 +14,58 @@ import line3Data from './data/line_3.json';
 import line4Data from './data/line_4.json';
 import line5Data from './data/line_5.json';
 
-const lineDataMap = { 1: line1Data, 2: line2Data, 3: line3Data, 4: line4Data, 5: line5Data };
+import { useSimulation } from './hooks/useSimulation';
 
+const lineDataMap = {
+  1: line1Data,
+  2: line2Data,
+  3: line3Data,
+  4: line4Data,
+  5: line5Data
+};
+
+/**
+ * Main App Component.
+ * This is the root component of the application. It orchestrates the map,
+ * sidebar, line selector, and manages the simulation state for transit predictions.
+ * 
+ * @returns {JSX.Element} The rendered main application layout.
+ */
 function App() {
   const [selectedLineId, setSelectedLineId] = useState(1);
   const [selectedStopId, setSelectedStopId] = useState('m_u_1');
   const [isCardVisible, setIsCardVisible] = useState(false);
   const [predictionsMap, setPredictionsMap] = useState({});
   const [isLoading, setIsLoading] = useState(false);
+  const [apiError, setApiError] = useState(false);
 
-  // 🚀 PANEL CONTROL STATES (Trip removed)
-  const [startHour, setStartHour] = useState(14);
-  const [isPlaying, setIsPlaying] = useState(true);
+  const [startHour, setStartHour] = useState(new Date().getHours());
+  const [currentTripId, setCurrentTripId] = useState("TRP-00001");
+  const [isPlaying, setIsPlaying] = useState(false);
   const [resetTrigger, setResetTrigger] = useState(0);
 
-  // Updated hook call (Trip ID is fixed)
   const { simTime, activeBuses, setExternalPredictions } = useSimulation(
     selectedLineId,
     startHour,
-    "TRP-00944", // Fixed ID for map tracking
+    currentTripId,
     isPlaying,
     resetTrigger
   );
 
   useEffect(() => {
     setExternalPredictions(predictionsMap);
-  }, [predictionsMap]);
+  }, [predictionsMap, setExternalPredictions]);
 
-  const handlePause = () => {
-    setIsPlaying(false);
-  };
-
-  // 🚀 Only takes hour parameter
-  const handleSimulationStart = (hour) => {
+  const handleSimulationStart = (hour, tripId) => {
     setStartHour(hour);
+    setCurrentTripId(tripId);
     setPredictionsMap({});
     setResetTrigger(prev => prev + 1);
     setIsPlaying(true);
+    setApiError(false);
   };
 
   const handleLineSelect = (lineId) => {
-    console.log(`Line changed: ${selectedLineId} -> ${lineId}`);
-
-    // Clear previous line predictions
     const oldLine = LINES.find(line => line.id === selectedLineId);
     if (oldLine) {
       setPredictionsMap(prev => {
@@ -68,7 +73,6 @@ function App() {
         oldLine.stops.forEach(stopId => {
           delete newMap[stopId];
         });
-        console.log(`Cleared predictions for old line ${selectedLineId}`);
         return newMap;
       });
     }
@@ -79,35 +83,18 @@ function App() {
 
     setIsCardVisible(false);
     setResetTrigger(prev => prev + 1);
-    setIsPlaying(true);
+    setIsPlaying(false);
+    setApiError(false); 
   };
 
-  // 🚀 API SPAM PREVENTION: Only fetch when selected line stop index changes
-  const currentBusIndex = activeBuses.find(b => b.line_id === selectedLineId)?.current_stop_index;
 
-  useEffect(() => {
-    if (activeBuses.length > 0 && isPlaying) {
-      fetchPredictions();
-    }
-  }, [selectedLineId, currentBusIndex, isPlaying]);
-
-  // 🚀 Time-based update: refresh predictions every 30 seconds
-  useEffect(() => {
-    if (!isPlaying || activeBuses.length === 0) return;
-
-    const timeUpdateInterval = setInterval(() => {
-      fetchPredictions();
-    }, 30000);
-
-    return () => clearInterval(timeUpdateInterval);
-  }, [isPlaying, activeBuses.length, selectedLineId]);
-
-  const fetchPredictions = async () => {
+  const fetchPredictions = useCallback(async () => {
     const line = LINES.find(l => l.id === selectedLineId);
     const bus = activeBuses.find(b => b.line_id === selectedLineId);
     if (!line || !bus) return;
 
     setIsLoading(true);
+    setApiError(false);
 
     const currentLineNum = Number(selectedLineId);
     const activeLineJSONData = lineDataMap[currentLineNum] || lineDataMap[1];
@@ -120,12 +107,15 @@ function App() {
 
       const plannedTimeStr = bus.stops[idx]?.arrival_time || "14:00";
 
-      if (isPassed) {
-        const realDataRow =
-          activeLineJSONData.find(row => row.stop_id === sid && row.hour_of_day === modelHour)
-          || activeLineJSONData[0];
+      const expectedStopSequence = idx + 1;
+      
+      const realDataRow =
+        activeLineJSONData.find(row => row.stop_sequence === expectedStopSequence && row.hour_of_day === modelHour)
+        || activeLineJSONData.find(row => row.stop_sequence === expectedStopSequence)
+        || activeLineJSONData[0]; 
 
-        let passengerCount = 0;
+      if (isPassed) {
+        let passengerCount;
         try {
           const payload = buildPayload(
             realDataRow,
@@ -169,10 +159,6 @@ function App() {
         return;
       }
 
-      const realDataRow =
-        activeLineJSONData.find(row => row.stop_id === sid && row.hour_of_day === modelHour)
-        || activeLineJSONData[0];
-
       const payload = buildPayload(
         realDataRow,
         modelHour,
@@ -197,8 +183,6 @@ function App() {
             ? Math.max(0, data.estimated_crowd)
             : crowdFromJSON;
 
-        console.log(`Stop ${sid}: API=${data.estimated_crowd}, JSON=${crowdFromJSON}, Final=${finalPassengerCount}`);
-
         updates[sid] = {
           id: sid,
           plannedTime: plannedTimeStr,
@@ -214,42 +198,47 @@ function App() {
         };
 
       } catch (err) {
-        console.error("Prediction failed for stop:", sid);
-
-        const [ph, pm] = plannedTimeStr.split(':');
-        let fallbackDate = new Date(simTime);
-        fallbackDate.setHours(parseInt(ph), parseInt(pm) + 2);
-
-        updates[sid] = {
-          id: sid,
-          plannedTime: plannedTimeStr,
-          estimatedTime: fallbackDate.toLocaleTimeString('tr-TR', {
-            hour: '2-digit',
-            minute: '2-digit'
-          }),
-          delay: 2,
-          passengers_waiting: Math.max(0, realDataRow.passengers_waiting || 0),
-          isPassed: false,
-          recommendation: "Service estimation unavailable"
-        };
+        throw err;
       }
     });
 
-    await Promise.all(promises);
+    try {
+        await Promise.all(promises);
 
-    setPredictionsMap(prevMap => {
-      const newMap = { ...prevMap };
-
-      Object.keys(updates).forEach(stopId => {
-        newMap[stopId] = updates[stopId];
-      });
-
-      console.log(`Updated predictions for line ${selectedLineId}:`, Object.keys(updates));
-      return newMap;
-    });
+        setPredictionsMap(prevMap => {
+          const newMap = { ...prevMap };
+          Object.keys(updates).forEach(stopId => {
+            newMap[stopId] = updates[stopId];
+          });
+          return newMap;
+        });
+    } catch (err) {
+        setApiError(true);
+        setIsPlaying(false);
+    }
 
     setIsLoading(false);
-  };
+  }, [activeBuses, selectedLineId, simTime]);
+
+
+  const currentBusIndex = activeBuses.find(b => b.line_id === selectedLineId)?.current_stop_index;
+
+  useEffect(() => {
+    if (activeBuses.length > 0 && isPlaying) {
+      fetchPredictions().catch(() => {});
+    }
+  }, [selectedLineId, currentBusIndex, isPlaying, activeBuses.length, fetchPredictions]);
+
+  useEffect(() => {
+    if (!isPlaying || activeBuses.length === 0) return;
+
+    const timeUpdateInterval = setInterval(() => {
+      fetchPredictions().catch(() => {});
+    }, 30000);
+
+    return () => clearInterval(timeUpdateInterval);
+  }, [isPlaying, activeBuses.length, selectedLineId, fetchPredictions]);
+
 
   const displayStop = useMemo(() => {
     const baseStop = STOPS[selectedStopId];
@@ -278,48 +267,64 @@ function App() {
   }, [selectedStopId, predictionsMap, simTime]);
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#0b1120] overflow-hidden text-white font-sans">
+    <>
+      <div className="h-screen w-screen flex flex-col bg-[#0b1120] overflow-hidden text-white font-sans relative">
 
-      <div className="flex flex-col shrink-0">
-        <Header simTime={simTime} />
-        <LineSelector
-          lines={LINES}
-          selectedLineId={selectedLineId}
-          onLineSelect={handleLineSelect}
-        />
-      </div>
+        {apiError && (
+            <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-50 bg-red-900/90 border border-red-500 p-4 rounded-xl shadow-2xl backdrop-blur-md flex items-center gap-4 max-w-lg w-full">
+                <span className="material-symbols-outlined text-red-400 text-4xl">warning</span>
+                <div>
+                    <h3 className="text-red-100 font-bold text-lg">Critical Error: Prediction System Offline</h3>
+                    <p className="text-red-200/80 text-sm mt-1">Unable to communicate with the ML backend. Simulation has been halted.</p>
+                </div>
+            </div>
+        )}
 
-      <div className="flex flex-1 w-full overflow-hidden relative mt-2">
+        <div className="flex flex-col shrink-0">
+          <Header />
+          <LineSelector
+            lines={LINES}
+            selectedLineId={selectedLineId}
+            onLineSelect={handleLineSelect}
+          />
+        </div>
 
-        <SidebarPanel onSimulate={handleSimulationStart} onPause={handlePause} />
+        <div className="flex flex-1 w-full overflow-hidden relative mt-2">
 
-        <main className="flex-1 relative map-container overflow-hidden">
-          <MapView
-            selectedLine={LINES.find(l => l.id === selectedLineId)}
-            stopsData={STOPS}
-            selectedStopId={selectedStopId}
-            onStopSelect={(id) => {
-              setSelectedStopId(id);
-              setIsCardVisible(true);
-            }}
-            simTime={simTime}
-            activeBuses={activeBuses}
-            predictionsMap={predictionsMap}
-            resetTrigger={resetTrigger}
+          <SidebarPanel 
+              onSimulate={handleSimulationStart} 
+              selectedLineId={selectedLineId}
+              tripsData={lineDataMap[selectedLineId]} 
           />
 
-          {displayStop && (
-            <StopInfoCard
-              isVisible={isCardVisible}
-              onClose={() => setIsCardVisible(false)}
-              stop={displayStop}
-              lineName={LINES.find(l => l.id === selectedLineId)?.name}
-              isLoading={isLoading && !predictionsMap[selectedStopId]}
+          <main className="flex-1 relative map-container overflow-hidden">
+            <MapView
+              selectedLine={LINES.find(l => l.id === selectedLineId)}
+              stopsData={STOPS}
+              selectedStopId={selectedStopId}
+              onStopSelect={(id) => {
+                setSelectedStopId(id);
+                setIsCardVisible(true);
+              }}
+              simTime={simTime}
+              activeBuses={activeBuses}
+              predictionsMap={predictionsMap}
+              resetTrigger={resetTrigger}
             />
-          )}
-        </main>
+
+            {displayStop && (
+              <StopInfoCard
+                isVisible={isCardVisible}
+                onClose={() => setIsCardVisible(false)}
+                stop={displayStop}
+                lineName={LINES.find(l => l.id === selectedLineId)?.name}
+                isLoading={isLoading && !predictionsMap[selectedStopId]}
+              />
+            )}
+          </main>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 

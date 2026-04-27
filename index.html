@@ -6,7 +6,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Sivas Akıllı Durak - Bilgi Kiosku</title>
 
-    <!-- Tailwind CSS CDN (Hızlı başlangıç için) -->
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet"/>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
@@ -34,9 +33,69 @@
             }
         }
     </script>
+
+    <style>
+        @keyframes fadeOut {
+            0% { opacity: 1; visibility: visible; }
+            99% { opacity: 0; visibility: visible; }
+            100% { opacity: 0; visibility: hidden; z-index: -10; display: none; }
+        }
+
+        .splash-fade-out {
+            animation: fadeOut 1s ease-in-out forwards;
+            animation-delay: 2.5s;
+        }
+
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .animate-spin-slow {
+            animation: spin-slow 3s linear infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 30px rgba(255, 179, 71, 0.3); }
+            50% { box-shadow: 0 0 60px rgba(255, 179, 71, 0.8); }
+        }
+
+        .animate-pulse-glow {
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+    </style>
   </head>
-  <body class="h-screen w-screen selection:bg-accent-gold selection:text-primary-blue flex flex-col">
+  <body class="h-screen w-screen selection:bg-accent-gold selection:text-primary-blue flex flex-col bg-[#0A192F]">
+
+    <div id="static-splash" class="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#0A192F] splash-fade-out">
+        <div class="flex flex-col items-center gap-8">
+           <div class="bg-[#FFB347] p-8 rounded-3xl animate-pulse-glow">
+             <span class="material-symbols-outlined text-[#0A192F] font-bold" style="font-size: 80px;">directions_bus</span>
+           </div>
+
+           <div class="text-center animate-pulse">
+             <h1 class="text-6xl font-black tracking-tight text-white mb-2" style="font-family: 'Space Grotesk', sans-serif;">SİVAS SMART STOP</h1>
+             <p class="text-[#FFB347] font-bold tracking-widest text-xl" style="font-family: 'Quicksand', sans-serif;">AI-POWERED TRANSIT PREDICTIONS</p>
+           </div>
+
+           <div class="mt-12 flex flex-col items-center gap-4">
+             <div class="w-14 h-14 border-4 border-white/20 border-t-[#FFB347] rounded-full animate-spin-slow"></div>
+             <span class="text-[#FFB347] font-mono tracking-widest uppercase text-sm font-bold animate-pulse">Initializing ML Models...</span>
+             <span class="text-white/40 text-xs uppercase tracking-widest mt-2 font-bold">POWERED BY BESTEAM</span>
+           </div>
+        </div>
+    </div>
+
     <div id="root" class="h-full w-full flex flex-col"></div>
     <script type="module" src="/src/main.jsx"></script>
+
+    <script>
+        setTimeout(() => {
+            const splash = document.getElementById('static-splash');
+            if(splash) {
+                splash.remove();
+            }
+        }, 4000);
+    </script>
   </body>
 </html>
